@@ -1,0 +1,8 @@
+<resources>
+    <style name="Base.Theme.PersonalExpenseTracker"
+        parent="Theme.Material3.Dark.NoActionBar">
+    </style>
+
+    <style name="Theme.PersonalExpenseTracker"
+        parent="Base.Theme.PersonalExpenseTracker" />
+</resources>
