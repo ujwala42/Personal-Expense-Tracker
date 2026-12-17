@@ -290,6 +290,16 @@
             android:textSize="16sp"
             android:textStyle="bold" />
 
+        <Button
+            android:id="@+id/btnAppLock"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="🔐 App Lock"
+            android:textSize="16sp"
+            android:layout_marginTop="12dp"
+            android:backgroundTint="#3949AB"/>
+
+
         <!-- Recent Transactions -->
         <TextView
             android:layout_width="wrap_content"

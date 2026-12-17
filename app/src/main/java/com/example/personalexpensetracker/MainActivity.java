@@ -83,6 +83,9 @@ public class MainActivity extends AppCompatActivity {
         Button btnSetBudget = findViewById(R.id.btnSetBudget);
         Button btnSetBalance = findViewById(R.id.btnSetBalance);
 
+        // App Lock Button
+        Button btnAppLock = findViewById(R.id.btnAppLock);
+
         updateThemeButton();
 
         btnTheme.setOnClickListener(v -> toggleTheme());
@@ -117,6 +120,15 @@ public class MainActivity extends AppCompatActivity {
 
         btnSetBudget.setOnClickListener(v ->
                 showBudgetDialog());
+
+        // Open App Lock Screen
+        btnAppLock.setOnClickListener(v -> {
+            Intent intent = new Intent(
+                    MainActivity.this,
+                    LockActivity.class
+            );
+            startActivity(intent);
+        });
     }
 
     // Dark Mode

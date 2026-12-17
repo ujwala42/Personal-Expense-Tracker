@@ -4,20 +4,28 @@ import android.os.Bundle;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.graphics.Color;
-import android.view.Gravity;
 import android.view.View;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
-import android.widget.LinearLayout;
 import android.widget.Spinner;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
 
+import com.github.mikephil.charting.charts.PieChart;
+import com.github.mikephil.charting.charts.BarChart;
+import com.github.mikephil.charting.data.PieEntry;
+import com.github.mikephil.charting.data.PieData;
+import com.github.mikephil.charting.data.PieDataSet;
+import com.github.mikephil.charting.data.BarEntry;
+import com.github.mikephil.charting.data.BarData;
+import com.github.mikephil.charting.data.BarDataSet;
+import com.github.mikephil.charting.formatter.IndexAxisValueFormatter;
+
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
-import java.util.LinkedHashMap;
+import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 
@@ -32,8 +40,8 @@ public class AnalyticsActivity extends AppCompatActivity {
     TextView txtMonthlySavings;
     TextView txtAnalyticsMessage;
 
-    LinearLayout chartContainer;
-    LinearLayout categoryContainer;
+    PieChart pieExpenseChart;
+    BarChart barMonthlyChart;
 
     ArrayList<Calendar> monthList = new ArrayList<>();
     ArrayList<String> monthNames = new ArrayList<>();
@@ -52,8 +60,8 @@ public class AnalyticsActivity extends AppCompatActivity {
         txtMonthlySavings = findViewById(R.id.txtMonthlySavings);
         txtAnalyticsMessage = findViewById(R.id.txtAnalyticsMessage);
 
-        chartContainer = findViewById(R.id.chartContainer);
-        categoryContainer = findViewById(R.id.categoryContainer);
+        pieExpenseChart = findViewById(R.id.pieExpenseChart);
+        barMonthlyChart = findViewById(R.id.barMonthlyChart);
 
         setupMonths();
     }
@@ -81,8 +89,7 @@ public class AnalyticsActivity extends AppCompatActivity {
         );
 
         adapter.setDropDownViewResource(
-                android.R.layout.simple_spinner_dropdown_item
-        );
+                android.R.layout.simple_spinner_dropdown_item);
 
         spinnerMonth.setAdapter(adapter);
 
@@ -111,8 +118,7 @@ public class AnalyticsActivity extends AppCompatActivity {
         double income = 0;
         double expense = 0;
 
-        LinkedHashMap<String, Double> categories =
-                new LinkedHashMap<>();
+        HashMap<String, Float> categoryExpenses = new HashMap<>();
 
         SQLiteDatabase db = dbHelper.getReadableDatabase();
 
@@ -124,7 +130,6 @@ public class AnalyticsActivity extends AppCompatActivity {
         Calendar transactionDate = Calendar.getInstance();
 
         try {
-
             if (cursor.moveToFirst()) {
 
                 do {
@@ -148,31 +153,31 @@ public class AnalyticsActivity extends AppCompatActivity {
 
                         if (sameMonth) {
 
-                            if ("INCOME".equalsIgnoreCase(type)) {
+                            if (type.equalsIgnoreCase("INCOME")) {
                                 income += amount;
-                            }
 
-                            else if ("EXPENSE".equalsIgnoreCase(type)) {
+                            } else if (type.equalsIgnoreCase("EXPENSE")) {
 
                                 expense += amount;
 
-                                if (category == null ||
-                                        category.trim().isEmpty()) {
+                                if (category == null || category.trim().isEmpty()) {
                                     category = "Other";
                                 }
 
-                                Double oldAmount = categories.get(category);
+                                float previous =
+                                        categoryExpenses.containsKey(category)
+                                                ? categoryExpenses.get(category)
+                                                : 0f;
 
-                                categories.put(
+                                categoryExpenses.put(
                                         category,
-                                        (oldAmount == null ? 0 : oldAmount)
-                                                + amount
+                                        previous + (float) amount
                                 );
                             }
                         }
 
                     } catch (Exception e) {
-                        // Ignore invalid transaction dates.
+                        // Skip invalid transaction dates.
                     }
 
                 } while (cursor.moveToNext());
@@ -184,197 +189,126 @@ public class AnalyticsActivity extends AppCompatActivity {
 
         double savings = income - expense;
 
-        txtMonthlyIncome.setText(formatMoney(income));
-        txtMonthlyExpense.setText(formatMoney(expense));
-        txtMonthlySavings.setText(formatMoney(savings));
+        txtMonthlyIncome.setText(
+                String.format(Locale.getDefault(), "₹%,.2f", income));
+
+        txtMonthlyExpense.setText(
+                String.format(Locale.getDefault(), "₹%,.2f", expense));
+
+        txtMonthlySavings.setText(
+                String.format(Locale.getDefault(), "₹%,.2f", savings));
 
         txtAnalyticsMessage.setText(
-                "Selected Month: " +
-                        new SimpleDateFormat(
-                                "MMMM yyyy",
-                                Locale.getDefault()
-                        ).format(selectedMonth.getTime()) +
-
-                        "\n\nTotal Income: " + formatMoney(income) +
-
-                        "\nTotal Expenses: " + formatMoney(expense) +
-
-                        "\nNet Savings: " + formatMoney(savings)
+                "For the selected month:\n\n" +
+                        "Total Income: ₹" + String.format(
+                        Locale.getDefault(), "%,.2f", income) +
+                        "\nTotal Expenses: ₹" + String.format(
+                        Locale.getDefault(), "%,.2f", expense) +
+                        "\nNet Savings: ₹" + String.format(
+                        Locale.getDefault(), "%,.2f", savings)
         );
 
-        showIncomeExpenseChart(income, expense);
-        showCategoryChart(categories);
+        setupPieChart(categoryExpenses);
+        setupBarChart(income, expense);
     }
 
-    private String formatMoney(double amount) {
+    private void setupPieChart(HashMap<String, Float> categoryExpenses) {
 
-        return String.format(
-                Locale.getDefault(),
-                "₹%,.2f",
-                amount
-        );
-    }
+        ArrayList<PieEntry> entries = new ArrayList<>();
 
-    // Income vs Expense chart
-    private void showIncomeExpenseChart(
-            double income,
-            double expense) {
+        for (Map.Entry<String, Float> item : categoryExpenses.entrySet()) {
 
-        chartContainer.removeAllViews();
+            entries.add(new PieEntry(
+                    item.getValue(),
+                    item.getKey()
+            ));
+        }
 
-        double maximum = Math.max(income, expense);
+        if (entries.isEmpty()) {
 
-        if (maximum == 0) {
-            addMessage(chartContainer, "No transactions for this month.");
+            pieExpenseChart.clear();
+            pieExpenseChart.setNoDataText("No expenses for this month");
+            pieExpenseChart.setNoDataTextColor(Color.GRAY);
+            pieExpenseChart.invalidate();
             return;
         }
 
-        addBarRow(
-                chartContainer,
-                "Income",
-                income,
-                maximum,
-                Color.rgb(21, 155, 105)
+        PieDataSet dataSet = new PieDataSet(
+                entries,
+                "Expense Categories"
         );
 
-        addBarRow(
-                chartContainer,
-                "Expenses",
-                expense,
-                maximum,
+        dataSet.setColors(
+                Color.rgb(81, 70, 217),
+                Color.rgb(21, 155, 105),
+                Color.rgb(224, 82, 82),
+                Color.rgb(255, 167, 38),
+                Color.rgb(33, 150, 243),
+                Color.rgb(156, 39, 176)
+        );
+
+        dataSet.setValueTextSize(12f);
+        dataSet.setValueTextColor(Color.WHITE);
+        dataSet.setSliceSpace(3f);
+
+        PieData data = new PieData(dataSet);
+
+        pieExpenseChart.setData(data);
+        pieExpenseChart.setUsePercentValues(true);
+        pieExpenseChart.getDescription().setEnabled(false);
+        pieExpenseChart.setCenterText("Expenses");
+        pieExpenseChart.setCenterTextSize(16f);
+        pieExpenseChart.setDrawHoleEnabled(true);
+        pieExpenseChart.setHoleRadius(45f);
+        pieExpenseChart.getLegend().setEnabled(true);
+        pieExpenseChart.animateY(800);
+        pieExpenseChart.invalidate();
+    }
+
+    private void setupBarChart(double income, double expense) {
+
+        ArrayList<BarEntry> entries = new ArrayList<>();
+
+        entries.add(new BarEntry(0f, (float) income));
+        entries.add(new BarEntry(1f, (float) expense));
+
+        BarDataSet dataSet = new BarDataSet(
+                entries,
+                "Monthly Amount"
+        );
+
+        dataSet.setColors(
+                Color.rgb(21, 155, 105),
                 Color.rgb(224, 82, 82)
         );
-    }
 
-    // Category-wise expense chart
-    private void showCategoryChart(
-            LinkedHashMap<String, Double> categories) {
+        dataSet.setValueTextSize(12f);
 
-        categoryContainer.removeAllViews();
+        BarData data = new BarData(dataSet);
+        data.setBarWidth(0.5f);
 
-        if (categories.isEmpty()) {
-            addMessage(
-                    categoryContainer,
-                    "No expenses recorded for this month."
-            );
-            return;
-        }
+        barMonthlyChart.setData(data);
 
-        double maximum = 0;
+        barMonthlyChart.getDescription().setEnabled(false);
 
-        for (double amount : categories.values()) {
-            maximum = Math.max(maximum, amount);
-        }
-
-        for (Map.Entry<String, Double> entry
-                : categories.entrySet()) {
-
-            addBarRow(
-                    categoryContainer,
-                    entry.getKey(),
-                    entry.getValue(),
-                    maximum,
-                    Color.rgb(81, 70, 217)
-            );
-        }
-    }
-
-    // Creates a bar row
-    private void addBarRow(
-            LinearLayout container,
-            String label,
-            double amount,
-            double maximum,
-            int barColor) {
-
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.VERTICAL);
-
-        row.setPadding(0, dp(10), 0, dp(10));
-
-        TextView title = new TextView(this);
-
-        title.setText(
-                label + "     " + formatMoney(amount)
+        barMonthlyChart.getXAxis().setValueFormatter(
+                new IndexAxisValueFormatter(
+                        new String[]{"Income", "Expenses"}
+                )
         );
 
-        title.setTextColor(Color.rgb(51, 65, 85));
-        title.setTextSize(14);
-        title.setPadding(0, 0, 0, dp(7));
-
-        row.addView(title);
-
-        // Background bar
-        LinearLayout track = new LinearLayout(this);
-
-        track.setOrientation(LinearLayout.HORIZONTAL);
-        track.setBackgroundColor(Color.rgb(229, 231, 235));
-
-        LinearLayout.LayoutParams trackParams =
-                new LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                        dp(13)
-                );
-
-        track.setLayoutParams(trackParams);
-
-        // Colored bar
-        View fill = new View(this);
-        fill.setBackgroundColor(barColor);
-
-        track.addView(fill);
-
-        row.addView(track);
-
-        container.addView(row);
-
-        // Set bar width according to actual amount
-        track.post(() -> {
-
-            int totalWidth = track.getWidth();
-
-            if (totalWidth > 0 && maximum > 0) {
-
-                float ratio = (float) (amount / maximum);
-
-                int barWidth = Math.max(
-                        amount > 0 ? dp(3) : 0,
-                        (int) (totalWidth * ratio)
-                );
-
-                barWidth = Math.min(barWidth, totalWidth);
-
-                LinearLayout.LayoutParams params =
-                        new LinearLayout.LayoutParams(
-                                barWidth,
-                                LinearLayout.LayoutParams.MATCH_PARENT
-                        );
-
-                fill.setLayoutParams(params);
-            }
-        });
-    }
-
-    private void addMessage(
-            LinearLayout container,
-            String message) {
-
-        TextView text = new TextView(this);
-
-        text.setText(message);
-        text.setTextColor(Color.GRAY);
-        text.setTextSize(14);
-        text.setGravity(Gravity.CENTER);
-        text.setPadding(10, dp(20), 10, dp(20));
-
-        container.addView(text);
-    }
-
-    private int dp(int value) {
-
-        return (int) (
-                value * getResources()
-                        .getDisplayMetrics().density
+        barMonthlyChart.getXAxis().setGranularity(1f);
+        barMonthlyChart.getXAxis().setGranularityEnabled(true);
+        barMonthlyChart.getXAxis().setPosition(
+                com.github.mikephil.charting.components.XAxis.XAxisPosition.BOTTOM
         );
+
+        barMonthlyChart.getAxisRight().setEnabled(false);
+        barMonthlyChart.getAxisLeft().setAxisMinimum(0f);
+
+        barMonthlyChart.getLegend().setEnabled(false);
+
+        barMonthlyChart.animateY(800);
+        barMonthlyChart.invalidate();
     }
 }

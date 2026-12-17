@@ -163,6 +163,40 @@
             android:background="#FFFFFF"
             android:padding="16dp"/>
 
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Expense by Category"
+            android:textSize="20sp"
+            android:textStyle="bold"
+            android:textColor="#202544"
+            android:layout_marginTop="25dp"
+            android:layout_marginBottom="12dp"/>
+
+        <com.github.mikephil.charting.charts.PieChart
+            android:id="@+id/pieExpenseChart"
+            android:layout_width="match_parent"
+            android:layout_height="280dp"
+            android:background="#FFFFFF"
+            android:padding="8dp"/>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Income vs Expenses"
+            android:textSize="20sp"
+            android:textStyle="bold"
+            android:textColor="#202544"
+            android:layout_marginTop="25dp"
+            android:layout_marginBottom="12dp"/>
+
+        <com.github.mikephil.charting.charts.BarChart
+            android:id="@+id/barMonthlyChart"
+            android:layout_width="match_parent"
+            android:layout_height="300dp"
+            android:background="#FFFFFF"
+            android:padding="8dp"/>
+
         <!-- Monthly summary -->
         <TextView
             android:layout_width="match_parent"
