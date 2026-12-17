@@ -153,4 +153,94 @@ Personal-Expense-Tracker/
 ├── gradle/
 ├── build.gradle.kts
 ├── settings.gradle.kts
-└
+└── README.md
+```
+
+## 🚀 Installation and Setup
+
+Follow these steps to run the project:
+
+1. Clone this repository:
+
+```bash
+git clone https://github.com/ujwala42/Personal-Expense-Tracker.git
+```
+
+2. Open Android Studio.
+
+3. Select **Open** and choose the cloned project folder.
+
+4. Allow Gradle to sync and download the required dependencies.
+
+5. Connect an Android device or start an emulator.
+
+6. Click **Run** to launch the application.
+
+## 📸 Application Screenshots
+
+Create a folder named `screenshots` in the project directory and add screenshots of your actual application.
+
+Suggested screenshots:
+
+- Dashboard
+- Add Income
+- Add Expense
+- Transaction History
+- Monthly Budget
+- Monthly Analytics
+- Expense Pie Chart
+- Income vs Expenses Bar Chart
+- Dark Mode
+- PIN Lock Screen
+
+Example Markdown:
+
+```markdown
+![Dashboard](screenshots/dashboard.png)
+
+![Transaction History](screenshots/history.png)
+
+![Monthly Budget](screenshots/budget.png)
+
+![Monthly Analytics](screenshots/analytics.png)
+```
+
+## 🔮 Future Enhancements
+
+- Recurring income and expense transactions.
+- Savings goals and progress tracking.
+- Cloud backup and data synchronization.
+- PDF and Excel financial reports.
+- Advanced financial insights and spending recommendations.
+- Improved account security and recovery options.
+
+## 🎯 Project Outcomes
+
+This project demonstrates practical knowledge of:
+
+- Android application development.
+- Java programming.
+- XML-based user interface design.
+- SQLite database integration.
+- CRUD operations.
+- Activity navigation.
+- Data persistence using SharedPreferences.
+- Financial data visualization.
+- Monthly budget tracking.
+- Basic application access control.
+
+## 👩‍💻 Developer
+
+**UJWALA.A**
+
+Android Application Development Project
+
+GitHub: [@ujwala42](https://github.com/ujwala42)
+
+## 📄 License
+
+This project is developed for educational and learning purposes.
+
+---
+
+⭐ If you find this project useful, consider giving this repository a star!
